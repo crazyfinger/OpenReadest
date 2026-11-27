@@ -451,12 +451,89 @@ const getLayoutStyles = (
     white-space: pre-wrap !important;
   }
 
+  /* Ensure footnote reference buttons in the text remain visible */
+  a.fnref,
+  a[role="doc-noteref"],
+  a[role~="doc-noteref"],
+  a[epub|type~="noteref"],
+  a[epub\:type~="noteref"],
+  a:has(img.qqreader-footnote),
+  a:has(img[class*="footnote"]),
+  .qqreader-footnote,
+  .duokan-footnote,
+  .js_readerFooterNote,
+  .zhangyue-footnote {
+    display: inline-block !important;
+  }
+
+  /* Hide chapter-end footnotes and footnote lists since they can be viewed via footnote popups */
   .epubtype-footnote,
-  aside[epub|type~="endnote"],
-  aside[epub|type~="footnote"],
-  aside[epub|type~="note"],
-  aside[epub|type~="rearnote"] {
-    display: none;
+  .epubtype-footnotes,
+  .footnotes,
+  .footnote-content,
+  .footnotes-list,
+  .chapter-footnotes,
+  .duokan-footnote-content,
+  .duokan-footnote-item,
+  aside[epub|type*="footnote"],
+  aside[epub|type*="endnote"],
+  aside[epub|type*="note"],
+  aside[epub|type*="rearnote"],
+  aside[epub\:type*="footnote"],
+  aside[epub\:type*="endnote"],
+  aside[epub\:type*="note"],
+  aside[epub\:type*="rearnote"],
+  aside.footnotes,
+  aside.footnote,
+  aside[role*="footnote"],
+  aside[role*="endnote"],
+  section[epub|type*="footnote"],
+  section[epub|type*="endnote"],
+  section[epub|type*="note"],
+  section[epub|type*="rearnote"],
+  section[epub\:type*="footnote"],
+  section[epub\:type*="endnote"],
+  section[epub\:type*="note"],
+  section[epub\:type*="rearnote"],
+  section.footnotes,
+  section[role*="footnote"],
+  section[role*="endnote"],
+  div[epub|type*="footnote"],
+  div[epub|type*="endnote"],
+  div[epub|type*="note"],
+  div[epub|type*="rearnote"],
+  div[epub\:type*="footnote"],
+  div[epub\:type*="endnote"],
+  div[epub\:type*="note"],
+  div[epub\:type*="rearnote"],
+  div.footnotes,
+  div[role*="footnote"],
+  div[role*="endnote"],
+  ol.footnotes-list,
+  ul.footnotes-list,
+  [role="doc-footnotes"],
+  [role="doc-endnotes"],
+  [role~="doc-footnotes"],
+  [role~="doc-endnotes"],
+  [epub|type~="footnotes"],
+  [epub|type~="endnotes"],
+  [epub|type~="rearnotes"],
+  [epub\:type~="footnotes"],
+  [epub\:type~="endnotes"],
+  [epub\:type~="rearnotes"],
+  ol:has(> li[role="doc-footnote"]),
+  ul:has(> li[role="doc-footnote"]),
+  ol:has(> li[epub|type~="footnote"]),
+  ul:has(> li[epub|type~="footnote"]),
+  ol:has(> li[epub\:type~="footnote"]),
+  ul:has(> li[epub\:type~="footnote"]),
+  li[role="doc-footnote"],
+  li[role="doc-endnote"],
+  li[epub|type~="footnote"],
+  li[epub|type~="endnote"],
+  li[epub\:type~="footnote"],
+  li[epub\:type~="endnote"] {
+    display: none !important;
   }
 
   /* WeChat Read typography refinement */
@@ -563,7 +640,17 @@ const getLayoutStyles = (
 
 export const getFootnoteStyles = () => `
   .duokan-footnote-content,
-  .duokan-footnote-item {
+  .duokan-footnote-item,
+  .epubtype-footnote,
+  .epubtype-footnotes,
+  .footnotes,
+  .footnotes-list,
+  .footnote,
+  li,
+  aside,
+  section,
+  div,
+  p {
     display: block !important;
   }
 
