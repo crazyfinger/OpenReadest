@@ -98,6 +98,7 @@ export const getPosition = (
   rect: Rect,
   paddingPx: number,
   isVertical: boolean = false,
+  preferDirection: 'up' | 'down' = 'up',
 ) => {
   const { range: target, rect: targetRect } =
     targetElement && 'range' in targetElement
@@ -174,6 +175,14 @@ export const getPosition = (
   if (!startInView && !endInView) return { point: { x: 0, y: 0 } };
   if (!startInView) return end;
   if (!endInView) return start;
+  if (preferDirection === 'down') {
+    // Prefer showing below the button; fallback to above only when space below is insufficient
+    const spaceBelow = window.innerHeight - (rect.top + end.point.y);
+    if (spaceBelow >= 120 || spaceBelow >= (start.point.y + rect.top)) {
+      return end;
+    }
+    return start;
+  }
   return start.point.y > window.innerHeight - end.point.y ? start : end;
 };
 

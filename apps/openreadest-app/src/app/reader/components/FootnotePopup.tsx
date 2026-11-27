@@ -218,7 +218,7 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
     if (!gridFrame) return;
     const rect = gridFrame.getBoundingClientRect();
     const viewSettings = getViewSettings(bookKey)!;
-    const triangPos = getPosition(detail.a, rect, popupPadding, viewSettings.vertical);
+    const triangPos = getPosition(detail.a, rect, popupPadding, viewSettings.vertical, 'down');
 
     const { a: anchor } = detail as { a: HTMLAnchorElement };
 
@@ -273,7 +273,7 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
     if (!gridFrame) return;
     const rect = gridFrame.getBoundingClientRect();
     const viewSettings = getViewSettings(bookKey)!;
-    const triangPos = getPosition(element, rect, popupPadding, viewSettings.vertical);
+    const triangPos = getPosition(element, rect, popupPadding, viewSettings.vertical, 'down');
     showFootnoteText(element, footnote, triangPos, rect, viewSettings);
   };
 

@@ -87,6 +87,17 @@ export const handleKeyup = (bookKey: string, event: KeyboardEvent) => {
 };
 
 export const handleMousedown = (bookKey: string, event: MouseEvent) => {
+  const target = event.target as HTMLElement | null;
+  const isFootnote = target?.closest(
+    '.js_readerFooterNote, .zhangyue-footnote, .duokan-footnote, .qqreader-footnote, a.fnref, a[epub\\:type~="noteref"]',
+  );
+  if (isFootnote) {
+    const sel = window.getSelection();
+    if (sel && sel.removeAllRanges) {
+      sel.removeAllRanges();
+    }
+  }
+
   longHoldTimeout = setTimeout(() => {
     longHoldTimeout = null;
   }, LONG_HOLD_THRESHOLD);
@@ -201,6 +212,10 @@ export const handleClick = (
     if (footnote && footnoteText) {
       event.preventDefault();
       event.stopPropagation();
+      const sel = window.getSelection();
+      if (sel && sel.removeAllRanges) {
+        sel.removeAllRanges();
+      }
       eventDispatcher.dispatch('footnote-popup', {
         bookKey,
         element: footnote,
@@ -264,6 +279,16 @@ const handleTouchEv = (bookKey: string, event: TouchEvent, type: string) => {
 };
 
 export const handleTouchStart = (bookKey: string, event: TouchEvent) => {
+  const target = event.target as HTMLElement | null;
+  const isFootnote = target?.closest(
+    '.js_readerFooterNote, .zhangyue-footnote, .duokan-footnote, .qqreader-footnote, a.fnref, a[epub\\:type~="noteref"]',
+  );
+  if (isFootnote) {
+    const sel = window.getSelection();
+    if (sel && sel.removeAllRanges) {
+      sel.removeAllRanges();
+    }
+  }
   handleTouchEv(bookKey, event, 'iframe-touchstart');
 };
 

@@ -302,11 +302,87 @@ const getLayoutStyles = (
   /* enlarge the clickable area of links */
   a {
     position: relative !important;
+    -webkit-tap-highlight-color: transparent !important;
   }
   a::before {
     content: '';
     position: absolute;
     inset: -10px;
+  }
+
+  /* Disable tap highlight, active blue background, focus outline and selection on footnote icons */
+  a.fnref,
+  a.duokan-footnote,
+  a.footnote-link,
+  a.footnote,
+  a[epub|type~="noteref"],
+  a:has(img.qqreader-footnote),
+  a:has(img[class*="footnote"]),
+  .qqreader-footnote,
+  .js_readerFooterNote,
+  .zhangyue-footnote,
+  .duokan-footnote {
+    -webkit-tap-highlight-color: transparent !important;
+    -webkit-touch-callout: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    outline: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  a.fnref::before,
+  a:has(img.qqreader-footnote)::before,
+  a:has(img[class*="footnote"])::before,
+  a[epub|type~="noteref"]::before {
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+  }
+
+  a.fnref:focus,
+  a.fnref:active,
+  a.fnref:hover,
+  a.fnref:visited,
+  a[epub|type~="noteref"]:focus,
+  a[epub|type~="noteref"]:active,
+  a[epub|type~="noteref"]:hover,
+  a[epub|type~="noteref"]:visited,
+  a:has(img.qqreader-footnote):focus,
+  a:has(img.qqreader-footnote):active,
+  a:has(img.qqreader-footnote):hover,
+  a:has(img[class*="footnote"]):focus,
+  a:has(img[class*="footnote"]):active,
+  a:has(img[class*="footnote"]):hover,
+  .qqreader-footnote:focus,
+  .qqreader-footnote:active,
+  .qqreader-footnote:hover,
+  .js_readerFooterNote:focus,
+  .js_readerFooterNote:active,
+  .zhangyue-footnote:focus,
+  .zhangyue-footnote:active,
+  .duokan-footnote:focus,
+  .duokan-footnote:active {
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  a.fnref::selection,
+  a.fnref *::selection,
+  .qqreader-footnote::selection,
+  a:has(img.qqreader-footnote)::selection,
+  a:has(img.qqreader-footnote) *::selection,
+  a:has(img[class*="footnote"])::selection,
+  a:has(img[class*="footnote"]) *::selection {
+    background: transparent !important;
+    color: inherit !important;
   }
   p, blockquote, dd, div:not(:has(*:not(b, a, em, i, strong, u, span))) {
     line-height: ${lineSpacing} ${overrideLayout ? '!important' : ''};
