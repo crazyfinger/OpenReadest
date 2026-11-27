@@ -6,7 +6,7 @@ import {
   CJK_SANS_SERIF_FONTS,
   CJK_SERIF_FONTS,
 } from '@/services/constants';
-import { ViewSettings } from '@/types/book';
+import { ViewSettings, FontReplacementRule } from '@/types/book';
 import {
   themes,
   Palette,
@@ -27,6 +27,7 @@ const getFontStyles = (
   minFontSize: number,
   fontWeight: number,
   overrideFont: boolean,
+  fontReplacements?: FontReplacementRule[],
 ) => {
   const lastSerifFonts = ['Georgia', 'Times New Roman'];
   const serifFonts = [
@@ -107,6 +108,24 @@ const getFontStyles = (
     body *:not(pre, code, kbd, .code):not(pre *, code *, kbd *, .code *) {
       ${overrideFont ? 'font-family: revert !important;' : ''}
     }
+    ${(fontReplacements || [])
+      .filter((rule) => rule.enabled && rule.originalFont && rule.replacementFont)
+      .map(
+        (rule) => `
+    @font-face {
+      font-family: "${rule.originalFont}";
+      font-display: swap;
+      src: local("${rule.replacementFont}");
+    }
+    [style*="font-family: '${rule.originalFont}'"],
+    [style*='font-family: "${rule.originalFont}"'],
+    [style*="font-family:${rule.originalFont}"],
+    [style*="font-family: ${rule.originalFont}"] {
+      font-family: "${rule.replacementFont}" !important;
+    }
+    `,
+      )
+      .join('\n')}
     ${
       overrideFont
         ? `/* layered !important outranks the book's unlayered !important font styles */
@@ -615,6 +634,7 @@ export const getStyles = (
     viewSettings.minimumFontSize!,
     viewSettings.fontWeight!,
     viewSettings.overrideFont!,
+    viewSettings.fontReplacements,
   );
   const customFontFaces = customFonts
     .filter((font) => !!font.blobUrl)

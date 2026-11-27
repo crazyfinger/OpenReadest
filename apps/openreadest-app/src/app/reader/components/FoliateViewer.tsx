@@ -32,6 +32,8 @@ import {
   transformStylesheet,
 } from '@/utils/style';
 import { mountAdditionalFonts, mountCustomFont } from '@/styles/fonts';
+import { detectMissingFonts } from '@/utils/fontDetector';
+import { eventDispatcher } from '@/utils/event';
 import { getBookDirFromLanguage, getBookDirFromWritingMode } from '@/utils/book';
 import { useUICSS } from '@/hooks/useUICSS';
 import {
@@ -231,6 +233,23 @@ const FoliateViewer: React.FC<{
       // only call on load if we have highlighting turned on.
       if (viewSettings.codeHighlighting) {
         manageSyntaxHighlighting(detail.doc, viewSettings);
+      }
+
+      // Detect missing fonts in current chapter (MoonReader style font replacement)
+      try {
+        const missing = detectMissingFonts(
+          detail.doc,
+          viewSettings.fontReplacements || [],
+          useCustomFontStore.getState().getFontFamilies(),
+        );
+        if (missing.length > 0) {
+          eventDispatcher.dispatch('missing-fonts-detected', {
+            bookKey,
+            missingFonts: missing,
+          });
+        }
+      } catch (e) {
+        console.warn('Error detecting missing fonts:', e);
       }
 
       setTimeout(() => {

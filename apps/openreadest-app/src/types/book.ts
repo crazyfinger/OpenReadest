@@ -156,6 +156,13 @@ export interface BookStyle {
   keepCoverSpread: boolean;
 }
 
+export interface FontReplacementRule {
+  id: string;
+  originalFont: string;
+  replacementFont: string;
+  enabled: boolean;
+}
+
 export interface BookFont {
   serifFont: string;
   sansSerifFont: string;
@@ -165,6 +172,7 @@ export interface BookFont {
   defaultFontSize: number;
   minimumFontSize: number;
   fontWeight: number;
+  fontReplacements?: FontReplacementRule[];
 }
 
 export type ConvertChineseVariant =

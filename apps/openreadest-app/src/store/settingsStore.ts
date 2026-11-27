@@ -9,7 +9,7 @@ import {
 } from '@/utils/lang';
 import { initDayjs } from '@/utils/time';
 
-export type FontPanelView = 'main-fonts' | 'custom-fonts';
+export type FontPanelView = 'main-fonts' | 'custom-fonts' | 'font-replacements';
 
 interface SettingsState {
   settings: SystemSettings;

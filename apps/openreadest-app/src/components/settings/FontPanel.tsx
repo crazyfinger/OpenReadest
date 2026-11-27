@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
-import { MdSettings } from 'react-icons/md';
+import { MdSettings, MdSwapHoriz } from 'react-icons/md';
 
 import {
   CJK_EXCLUDE_PATTENS,
@@ -32,6 +32,7 @@ import { SettingsPanelPanelProp } from './SettingsDialog';
 import NumberInput from './NumberInput';
 import FontDropdown from './FontDropDown';
 import CustomFonts from './CustomFonts';
+import { FontReplacements } from './FontReplacements';
 
 const genCJKFontsList = (sysFonts: string[]) => {
   return Array.from(new Set([...sysFonts, ...CJK_SERIF_FONTS, ...CJK_SANS_SERIF_FONTS]))
@@ -282,6 +283,14 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
     );
   }
 
+  if (fontPanelView === 'font-replacements') {
+    return (
+      <div className='my-4 w-full'>
+        <FontReplacements bookKey={bookKey} onBack={handleBackToMain} />
+      </div>
+    );
+  }
+
   return (
     <div className='my-4 w-full space-y-6'>
       <div className='flex items-center justify-between'>
@@ -363,13 +372,23 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
       <div className='w-full'>
         <div className='mb-2 flex items-center justify-between'>
           <h2 className='font-medium'>{_('Font Face')}</h2>
-          <button
-            onClick={handleManageCustomFonts}
-            className='btn btn-ghost btn-xs gap-1 hover:bg-transparent'
-            title={_('Manage Custom Fonts')}
-          >
-            <MdSettings size={iconSize18} />
-          </button>
+          <div className='flex items-center gap-1'>
+            <button
+              onClick={() => setFontPanelView('font-replacements')}
+              className='btn btn-ghost btn-xs gap-1 text-primary hover:bg-primary/10'
+              title={_('Font Replacement')}
+            >
+              <MdSwapHoriz size={iconSize18} />
+              <span>{_('Font Replacement')}</span>
+            </button>
+            <button
+              onClick={handleManageCustomFonts}
+              className='btn btn-ghost btn-xs gap-1 hover:bg-transparent'
+              title={_('Manage Custom Fonts')}
+            >
+              <MdSettings size={iconSize18} />
+            </button>
+          </div>
         </div>
         <div className='card border-base-200 border shadow'>
           <div className='divide-base-200 divide-y'>

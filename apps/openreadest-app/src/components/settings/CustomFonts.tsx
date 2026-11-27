@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import React, { useState } from 'react';
-import { MdAdd, MdDelete } from 'react-icons/md';
+import { MdAdd, MdDelete, MdFolderOpen } from 'react-icons/md';
 import { IoMdCloseCircleOutline } from 'react-icons/io';
 import { useEnv } from '@/context/EnvContext';
+import { isTauriAppPlatform } from '@/services/environment';
 import { useReaderStore } from '@/store/readerStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -67,6 +68,69 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack }) => {
       }
       saveCustomFonts(envConfig);
     });
+  };
+
+  const handleImportFontFolder = async () => {
+    try {
+      if (isTauriAppPlatform()) {
+        const dirPath = await appService?.selectDirectory('read');
+        if (!dirPath) return;
+        const entries = await appService?.readDirectory(dirPath, 'None');
+        if (!entries || entries.length === 0) return;
+        const fontExts = ['ttf', 'otf', 'woff', 'woff2'];
+        const fontFiles = entries.filter((e) =>
+          fontExts.includes(e.path.split('.').pop()?.toLowerCase() || ''),
+        );
+        for (const entry of fontFiles) {
+          const fontInfo = await appService?.importFont(entry.path);
+          if (!fontInfo) continue;
+
+          const customFont = addFont(fontInfo.path, {
+            name: fontInfo.name,
+            family: fontInfo.family,
+            style: fontInfo.style,
+            weight: fontInfo.weight,
+            variable: fontInfo.variable,
+          });
+          if (customFont && !customFont.error) {
+            const loadedFont = await loadFont(envConfig, customFont.id);
+            mountCustomFont(document, loadedFont);
+          }
+        }
+        await saveCustomFonts(envConfig);
+      } else {
+        const input = document.createElement('input');
+        input.type = 'file';
+        (input as HTMLInputElement & { webkitdirectory: boolean }).webkitdirectory = true;
+        input.click();
+        input.onchange = async () => {
+          const files = Array.from(input.files || []);
+          const fontExts = ['ttf', 'otf', 'woff', 'woff2'];
+          const fontFiles = files.filter((f) =>
+            fontExts.includes(f.name.split('.').pop()?.toLowerCase() || ''),
+          );
+          for (const f of fontFiles) {
+            const fontInfo = await appService?.importFont(f);
+            if (!fontInfo) continue;
+
+            const customFont = addFont(fontInfo.path, {
+              name: fontInfo.name,
+              family: fontInfo.family,
+              style: fontInfo.style,
+              weight: fontInfo.weight,
+              variable: fontInfo.variable,
+            });
+            if (customFont && !customFont.error) {
+              const loadedFont = await loadFont(envConfig, customFont.id);
+              mountCustomFont(document, loadedFont);
+            }
+          }
+          await saveCustomFonts(envConfig);
+        };
+      }
+    } catch (e) {
+      console.error('Failed to import font directory:', e);
+    }
   };
 
   const handleDeleteFamily = (family: FontFamily) => {
@@ -149,23 +213,40 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack }) => {
         )}
       </div>
 
-      <div className='grid grid-cols-2 gap-4'>
+      <div className='grid grid-cols-2 gap-3'>
         <div className='card border-primary/50 hover:border-primary/75 group h-12 border-2 transition-colors'>
           <button
             className='card-body flex cursor-pointer items-center justify-center p-2 text-center'
             onClick={handleImportFont}
+            title={_('Import Font Files')}
           >
-            <div className='flex items-center gap-2'>
+            <div className='flex items-center gap-1.5'>
               <div className='flex items-center justify-center'>
-                <MdAdd className='text-primary/85 group-hover:text-primary h-6 w-6' />
+                <MdAdd className='text-primary/85 group-hover:text-primary h-5 w-5' />
               </div>
-              <div className='text-primary/85 group-hover:text-primary line-clamp-1 font-medium'>
-                {_('Import Font')}
+              <div className='text-primary/85 group-hover:text-primary line-clamp-1 font-medium text-xs'>
+                {_('Import Files')}
               </div>
             </div>
           </button>
         </div>
 
+        <div className='card border-primary/50 hover:border-primary/75 group h-12 border-2 transition-colors'>
+          <button
+            className='card-body flex cursor-pointer items-center justify-center p-2 text-center'
+            onClick={handleImportFontFolder}
+            title={_('Import Font Folder')}
+          >
+            <div className='flex items-center gap-1.5'>
+              <div className='flex items-center justify-center'>
+                <MdFolderOpen className='text-primary/85 group-hover:text-primary h-5 w-5' />
+              </div>
+              <div className='text-primary/85 group-hover:text-primary line-clamp-1 font-medium text-xs'>
+                {_('Import Folder')}
+              </div>
+            </div>
+          </button>
+        </div>
         {availableFamilies.map((family) => (
           <div
             role='none'
