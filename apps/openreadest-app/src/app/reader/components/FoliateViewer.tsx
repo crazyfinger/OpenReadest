@@ -235,6 +235,40 @@ const FoliateViewer: React.FC<{
         manageSyntaxHighlighting(detail.doc, viewSettings);
       }
 
+      // Explicitly hide chapter-end footnote containers directly in DOM
+      try {
+        const footnoteSelectors = [
+          '.footnotes',
+          '.footnotes-list',
+          '.chapter-footnotes',
+          '.duokan-footnote-content',
+          '.duokan-footnote-item',
+          'aside.footnotes',
+          'section.footnotes',
+          'div.footnotes',
+          'ol.footnotes-list',
+          '[role="doc-footnotes"]',
+          '[role="doc-endnotes"]',
+          '[role="doc-footnote"]',
+          '[role="doc-endnote"]',
+          'aside[epub\\:type*="footnote"]',
+          'aside[epub\\:type*="endnote"]',
+          'section[epub\\:type*="footnote"]',
+          'section[epub\\:type*="endnote"]',
+          'div[epub\\:type*="footnote"]',
+          'div[epub\\:type*="endnote"]',
+          '[epub\\:type~="footnotes"]',
+          '[epub\\:type~="endnotes"]',
+        ];
+        detail.doc.querySelectorAll(footnoteSelectors.join(', ')).forEach((el: any) => {
+          if (el && el.style) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      } catch (e) {
+        console.warn('Failed to hide footnote elements in DOM:', e);
+      }
+
       // Detect missing fonts in current chapter (MoonReader style font replacement)
       try {
         const missing = detectMissingFonts(
