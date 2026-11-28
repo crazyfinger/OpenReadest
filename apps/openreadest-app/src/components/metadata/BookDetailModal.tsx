@@ -54,6 +54,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
   const [editMode, setEditMode] = useState(false);
   const [bookMeta, setBookMeta] = useState<BookMetadata | null>(null);
   const [fileSize, setFileSize] = useState<number | null>(null);
+  const [declaredFonts, setDeclaredFonts] = useState<string[]>([]);
 
   // Initialize metadata edit hook
   const {
@@ -103,6 +104,11 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
         setBookMeta(details);
         const size = await appService.getBookFileSize(book);
         setFileSize(size);
+
+        const fonts =
+          (details as any)?.declaredFonts ||
+          (await appService.fetchBookDeclaredFonts(book));
+        setDeclaredFonts(fonts || []);
       } finally {
       }
     };
@@ -223,6 +229,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 book={book}
                 metadata={bookMeta}
                 fileSize={fileSize}
+                declaredFonts={declaredFonts}
                 onEdit={handleBookMetadataUpdate ? handleEditMetadata : undefined}
                 onDelete={handleBookDelete ? handleDelete : undefined}
                 onDeleteCloudBackup={

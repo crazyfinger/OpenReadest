@@ -112,5 +112,6 @@
   "连续阅读 {{days}} 天_one": "{{days}}-day streak",
   "连续阅读 {{days}} 天_other": "{{days}}-day streak",
   "最长 {{days}} 天_one": "Longest {{days}} day",
-  "最长 {{days}} 天_other": "Longest {{days}} days"
+  "最长 {{days}} 天_other": "Longest {{days}} days",
+  "Declared Fonts in Book": "Declared Fonts in Book"
 }

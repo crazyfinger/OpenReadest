@@ -37,6 +37,7 @@ import {
 import { md5, partialMD5 } from '@/utils/md5';
 import { getBaseFilename, getFilename } from '@/utils/path';
 import { BookDoc, DocumentLoader, EXTS } from '@/libs/document';
+import { extractBookDeclaredFonts } from '@/utils/fontDetector';
 import {
   DEFAULT_BOOK_LAYOUT,
   DEFAULT_BOOK_STYLE,
@@ -780,11 +781,44 @@ export abstract class BaseAppService implements AppService {
     }
     const { file } = await this.loadBookContent(book);
     const bookDoc = (await new DocumentLoader(file).open()).book;
+    try {
+      const declaredFonts = await extractBookDeclaredFonts(bookDoc);
+      if (declaredFonts && declaredFonts.length > 0) {
+        (bookDoc.metadata as any).declaredFonts = declaredFonts;
+      }
+    } catch {}
     const f = file as ClosableFile;
     if (f && f.close) {
       await f.close();
     }
     return bookDoc.metadata;
+  }
+
+  async fetchBookDeclaredFonts(book: Book): Promise<string[]> {
+    try {
+      if (book.metadata && (book.metadata as any).declaredFonts) {
+        return (book.metadata as any).declaredFonts;
+      }
+      const fp = getLocalBookFilename(book);
+      if (!(await this.fs.exists(fp, 'Books')) && book.uploadedAt) {
+        return [];
+      }
+      const { file } = await this.loadBookContent(book);
+      const loader = new DocumentLoader(file);
+      const bookDoc = (await loader.open()).book;
+      const fonts = await extractBookDeclaredFonts(bookDoc);
+      const f = file as ClosableFile;
+      if (f && f.close) {
+        await f.close();
+      }
+      if (book.metadata) {
+        (book.metadata as any).declaredFonts = fonts;
+      }
+      return fonts;
+    } catch (e) {
+      console.warn('Failed to extract declared fonts for book:', e);
+      return [];
+    }
   }
 
   async saveBookConfig(book: Book, config: BookConfig, settings?: SystemSettings) {

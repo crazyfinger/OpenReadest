@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React from 'react';
 import {
+  MdFontDownload,
   MdOutlineCloudDownload,
   MdOutlineCloudUpload,
   MdOutlineDelete,
@@ -27,6 +28,7 @@ interface BookDetailViewProps {
   book: Book;
   metadata: BookMetadata | null;
   fileSize: number | null;
+  declaredFonts?: string[];
   onEdit?: () => void;
   onDelete?: () => void;
   onDeleteCloudBackup?: () => void;
@@ -40,6 +42,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
   book,
   metadata,
   fileSize,
+  declaredFonts,
   onEdit,
   onDelete,
   onDeleteCloudBackup,
@@ -173,6 +176,26 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
             <p className='text-neutral-content text-sm'>{formatBytes(fileSize) || _('Unknown')}</p>
           </div>
         </div>
+        {/* Book Declared Fonts */}
+        {declaredFonts && declaredFonts.length > 0 && (
+          <div className='my-4 rounded-lg bg-base-200/50 p-3'>
+            <div className='mb-2 flex items-center justify-between'>
+              <span className='flex items-center gap-1.5 text-sm font-bold'>
+                <MdFontDownload className='h-4 w-4 text-primary' />
+                {_('Declared Fonts in Book')}
+              </span>
+              <span className='badge badge-ghost badge-sm text-xs'>{declaredFonts.length}</span>
+            </div>
+            <div className='flex flex-wrap gap-1.5'>
+              {declaredFonts.map((font) => (
+                <span key={font} className='badge badge-outline font-mono text-xs py-2 px-2.5'>
+                  {font}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div>
           <span className='font-bold'>{_('Description')}</span>
           <p

@@ -32,7 +32,7 @@ import {
   transformStylesheet,
 } from '@/utils/style';
 import { mountAdditionalFonts, mountCustomFont } from '@/styles/fonts';
-import { detectMissingFonts } from '@/utils/fontDetector';
+import { detectMissingFonts, extractBookDeclaredFonts, filterMissingFonts } from '@/utils/fontDetector';
 import { eventDispatcher } from '@/utils/event';
 import { getBookDirFromLanguage, getBookDirFromWritingMode } from '@/utils/book';
 import { useUICSS } from '@/hooks/useUICSS';
@@ -388,6 +388,29 @@ const FoliateViewer: React.FC<{
       // make sure we can listen renderer events after opening book
       viewRef.current = view;
       setFoliateView(bookKey, view);
+
+      // Scan book declared fonts across the entire EPUB
+      extractBookDeclaredFonts(bookDoc)
+        .then((declared) => {
+          if (!declared || declared.length === 0) return;
+          if (bookDoc.metadata) {
+            (bookDoc.metadata as any).declaredFonts = declared;
+          }
+          const currentViewSettings = getViewSettings(bookKey) || settings.globalViewSettings;
+          const missing = filterMissingFonts(
+            declared,
+            currentViewSettings.fontReplacements || [],
+            useCustomFontStore.getState().getFontFamilies(),
+            document,
+          );
+          if (missing.length > 0) {
+            eventDispatcher.dispatch('missing-fonts-detected', {
+              bookKey,
+              missingFonts: missing,
+            });
+          }
+        })
+        .catch((e) => console.warn('Failed to detect book fonts:', e));
 
       const { book } = view;
 

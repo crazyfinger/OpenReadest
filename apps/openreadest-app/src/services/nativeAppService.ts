@@ -38,7 +38,7 @@ import {
 import { getOSPlatform, isContentURI, isFileURI, isValidURL } from '@/utils/misc';
 import { getDirPath, getFilename } from '@/utils/path';
 import { NativeFile, RemoteFile } from '@/utils/file';
-import { copyURIToPath, getStorefrontRegionCode } from '@/utils/bridge';
+import { copyURIToPath, getStorefrontRegionCode, selectDirectory as selectAndroidDirectory } from '@/utils/bridge';
 import { copyFiles } from '@/utils/files';
 
 import { BaseAppService } from './appService';
@@ -510,6 +510,11 @@ export class NativeAppService extends BaseAppService {
   }
 
   async selectDirectory(): Promise<string> {
+    if (this.isAndroidApp) {
+      const result = await selectAndroidDirectory();
+      if (result.cancelled || !result.path) return '';
+      return result.path;
+    }
     const selected = await openDialog({
       directory: true,
       multiple: false,

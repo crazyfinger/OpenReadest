@@ -28,11 +28,95 @@ const GENERIC_FONTS = new Set([
 
 const INTERNAL_PREFIXES = ['var(', '--'];
 
-const extractFonts = (fontDeclaration: string, declaredFonts: Set<string>) => {
-  fontDeclaration.split(',').forEach((f) => {
-    const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
-    if (cleaned) declaredFonts.add(cleaned);
+export const extractFontsFromCssText = (cssText: string, declaredFonts: Set<string>) => {
+  if (!cssText) return;
+  // 1. font-family: "...", "...";
+  const matches = cssText.matchAll(/font-family\s*:\s*([^;!}]+)/gi);
+  for (const m of matches) {
+    if (m[1]) {
+      m[1].split(',').forEach((f) => {
+        const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
+        if (
+          cleaned &&
+          !GENERIC_FONTS.has(cleaned.toLowerCase()) &&
+          !INTERNAL_PREFIXES.some((p) => cleaned.toLowerCase().startsWith(p))
+        ) {
+          declaredFonts.add(cleaned);
+        }
+      });
+    }
+  }
+};
+
+/**
+ * Extract all declared fonts from a bookDoc by reading its manifest CSS stylesheets
+ */
+export const extractBookDeclaredFonts = async (bookDoc: any): Promise<string[]> => {
+  const declaredFonts = new Set<string>();
+  if (!bookDoc) return [];
+
+  try {
+    const manifest = bookDoc.resources?.manifest || bookDoc.manifest || [];
+    for (const item of manifest) {
+      const href = item.href || '';
+      const mediaType = item.mediaType || '';
+      if (mediaType === 'text/css' || href.endsWith('.css')) {
+        let cssText = '';
+        if (typeof item.loadText === 'function') {
+          cssText = await item.loadText();
+        } else if (typeof bookDoc.loadText === 'function') {
+          cssText = await bookDoc.loadText(href);
+        }
+        if (cssText && typeof cssText === 'string') {
+          extractFontsFromCssText(cssText, declaredFonts);
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to extract declared fonts from bookDoc manifest:', e);
+  }
+
+  return Array.from(declaredFonts).sort();
+};
+
+/**
+ * Filter which declared fonts are actually missing on the system / browser
+ */
+export const filterMissingFonts = (
+  declaredFonts: string[],
+  existingRules: FontReplacementRule[] = [],
+  knownCustomFonts: string[] = [],
+  targetDoc?: Document | null,
+): string[] => {
+  const replacedFonts = new Set(
+    existingRules.filter((r) => r.enabled).map((r) => r.originalFont.toLowerCase()),
+  );
+  const customFontsLower = new Set(knownCustomFonts.map((f) => f.toLowerCase()));
+  const missingFonts: string[] = [];
+  const doc = targetDoc || (typeof document !== 'undefined' ? document : null);
+
+  declaredFonts.forEach((font) => {
+    const lower = font.toLowerCase();
+    if (GENERIC_FONTS.has(lower)) return;
+    if (INTERNAL_PREFIXES.some((p) => lower.startsWith(p))) return;
+    if (replacedFonts.has(lower)) return;
+    if (customFontsLower.has(lower)) return;
+
+    if (doc?.fonts && typeof doc.fonts.check === 'function') {
+      try {
+        const isAvailable = doc.fonts.check(`16px "${font}"`);
+        if (!isAvailable) {
+          missingFonts.push(font);
+        }
+      } catch {
+        missingFonts.push(font);
+      }
+    } else {
+      missingFonts.push(font);
+    }
   });
+
+  return missingFonts;
 };
 
 /**
@@ -52,7 +136,10 @@ export const detectMissingFonts = (
       const style = el.getAttribute('style') || '';
       const match = style.match(/font-family\s*:\s*([^;!]+)/i);
       if (match && match[1]) {
-        extractFonts(match[1], declaredFonts);
+        match[1].split(',').forEach((f) => {
+          const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
+          if (cleaned) declaredFonts.add(cleaned);
+        });
       }
     });
   } catch (e) {
@@ -63,76 +150,23 @@ export const detectMissingFonts = (
   try {
     doc.querySelectorAll('style').forEach((styleEl) => {
       const text = styleEl.textContent || '';
-      // Skip Foliate/OpenReadest reader injected styles
       if (
         styleEl.id === 'foliate-css' ||
         styleEl.id === 'openreadest-css' ||
-        text.includes('--serif:') ||
-        false
+        text.includes('--serif:')
       ) {
         return;
       }
-      const matches = text.matchAll(/font-family\s*:\s*([^;!}]+)/gi);
-      for (const m of matches) {
-        if (m[1]) {
-          extractFonts(m[1], declaredFonts);
-        }
-      }
+      extractFontsFromCssText(text, declaredFonts);
     });
   } catch (e) {
     console.warn('Failed to scan style tags for font-family:', e);
   }
 
-  // 3. Scan linked book stylesheets (e.g. stylesheets.css)
-  try {
-    doc.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => {
-      const sheet = (linkEl as HTMLLinkElement).sheet;
-      if (sheet) {
-        try {
-          for (const rule of Array.from(sheet.cssRules || [])) {
-            if (rule instanceof CSSStyleRule) {
-              const ff = rule.style.fontFamily;
-              if (ff) extractFonts(ff, declaredFonts);
-            } else if (rule instanceof CSSFontFaceRule) {
-              const ff = rule.style.fontFamily;
-              if (ff) extractFonts(ff, declaredFonts);
-            }
-          }
-        } catch {
-          // Cross-origin restriction or unparsed sheet fallback
-        }
-      }
-    });
-  } catch (e) {
-    console.warn('Failed to scan link stylesheets:', e);
-  }
-
-  const replacedFonts = new Set(
-    existingRules.filter((r) => r.enabled).map((r) => r.originalFont.toLowerCase()),
+  return filterMissingFonts(
+    Array.from(declaredFonts),
+    existingRules,
+    knownCustomFonts,
+    doc,
   );
-  const customFontsLower = new Set(knownCustomFonts.map((f) => f.toLowerCase()));
-
-  const missingFonts: string[] = [];
-
-  declaredFonts.forEach((font) => {
-    const lower = font.toLowerCase();
-    if (GENERIC_FONTS.has(lower)) return;
-    if (INTERNAL_PREFIXES.some((p) => lower.startsWith(p))) return;
-    if (replacedFonts.has(lower)) return;
-    if (customFontsLower.has(lower)) return;
-
-    // Check availability via standard FontFaceSet API
-    if (doc.fonts && typeof doc.fonts.check === 'function') {
-      try {
-        const isAvailable = doc.fonts.check(`16px "${font}"`);
-        if (!isAvailable) {
-          missingFonts.push(font);
-        }
-      } catch {
-        // Ignore check syntax errors
-      }
-    }
-  });
-
-  return missingFonts;
 };
