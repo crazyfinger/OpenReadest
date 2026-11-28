@@ -99,6 +99,7 @@ export const getPosition = (
   paddingPx: number,
   isVertical: boolean = false,
   preferDirection: 'up' | 'down' = 'up',
+  targetHeight?: number,
 ) => {
   const { range: target, rect: targetRect } =
     targetElement && 'range' in targetElement
@@ -176,12 +177,21 @@ export const getPosition = (
   if (!startInView) return end;
   if (!endInView) return start;
   if (preferDirection === 'down') {
-    // Prefer showing below the button; fallback to above only when space below is insufficient
+    // Check available vertical space below and above the target
     const spaceBelow = window.innerHeight - (rect.top + end.point.y);
-    if (spaceBelow >= 120 || spaceBelow >= (start.point.y + rect.top)) {
+    const spaceAbove = start.point.y + rect.top;
+    const neededHeight = targetHeight ? targetHeight + paddingPx + 20 : 220;
+
+    // Prefer down ONLY if space below can comfortably fit the entire popup!
+    if (spaceBelow >= neededHeight) {
       return end;
     }
-    return start;
+    // If space below is not enough, but space above has more room, pop UP!
+    if (spaceAbove > spaceBelow) {
+      return start;
+    }
+    // Otherwise fallback to whichever side has more space
+    return spaceBelow >= spaceAbove ? end : start;
   }
   return start.point.y > window.innerHeight - end.point.y ? start : end;
 };
@@ -222,7 +232,8 @@ export const getPopupPosition = (
   if (popupPoint.x + popupWidthPx > boundingReact.right - boundingReact.left - popupPaddingPx) {
     popupPoint.x = boundingReact.right - boundingReact.left - popupPaddingPx - popupWidthPx;
   }
-  if (popupPoint.y + popupHeightPx > boundingReact.bottom - boundingReact.top - popupPaddingPx) {
+  // When showing downwards, never pull the popup upwards over the anchor/button
+  if (position.dir !== 'down' && popupPoint.y + popupHeightPx > boundingReact.bottom - boundingReact.top - popupPaddingPx) {
     popupPoint.y = boundingReact.bottom - boundingReact.top - popupPaddingPx - popupHeightPx;
   }
 

@@ -162,9 +162,8 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
   }, [trianglePosition, gridRect, responsiveWidth, responsiveHeight]);
 
   const showFootnoteText = (
-    _element: HTMLElement,
+    element: HTMLElement,
     text: string,
-    triangPos: Position,
     rect: DOMRect,
     viewSettings: any,
   ) => {
@@ -196,12 +195,25 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
       }
       document.body.appendChild(elem);
       const popupSize = elem.getBoundingClientRect();
+      const actualHeight = clipPopupHeight(getResponsivePopupSize(popupSize.height, false));
+      const actualWidth = clipPopupWith(getResponsivePopupSize(popupSize.width, true));
       if (viewSettings.vertical) {
-        setResponsiveWidth(clipPopupWith(getResponsivePopupSize(popupSize.width, true)));
+        setResponsiveWidth(actualWidth);
       } else {
-        setResponsiveHeight(clipPopupHeight(getResponsivePopupSize(popupSize.height, false)));
+        setResponsiveHeight(actualHeight);
       }
       document.body.removeChild(elem);
+
+      // Recalculate triangPos with the EXACT measured content height
+      const targetHeight = viewSettings.vertical ? actualWidth : actualHeight;
+      const triangPos = getPosition(
+        element,
+        rect,
+        popupPadding,
+        viewSettings.vertical,
+        'down',
+        targetHeight,
+      );
 
       elem.style.visibility = 'visible';
       footnoteRef.current.replaceChildren(elem);
@@ -235,7 +247,7 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
 
     if (footnoteText && footnoteText.trim()) {
       event.preventDefault();
-      showFootnoteText(detail.a, footnoteText.trim(), triangPos, rect, viewSettings);
+      showFootnoteText(detail.a, footnoteText.trim(), rect, viewSettings);
       return;
     }
 
@@ -273,8 +285,7 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
     if (!gridFrame) return;
     const rect = gridFrame.getBoundingClientRect();
     const viewSettings = getViewSettings(bookKey)!;
-    const triangPos = getPosition(element, rect, popupPadding, viewSettings.vertical, 'down');
-    showFootnoteText(element, footnote, triangPos, rect, viewSettings);
+    showFootnoteText(element, footnote, rect, viewSettings);
   };
 
   useFoliateEvents(view, {
