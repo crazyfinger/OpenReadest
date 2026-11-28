@@ -17,11 +17,27 @@ const GENERIC_FONTS = new Set([
   'heiti',
   'xiheiti',
   'songti',
+  'arial',
+  'helvetica',
+  'times',
+  'times new roman',
+  'georgia',
+  'courier',
+  'courier new',
 ]);
 
+const INTERNAL_PREFIXES = ['weread-', 'wechat-', 'openreadest-', 'theme-', 'foliate-', 'var(', '--'];
+
+const extractFonts = (fontDeclaration: string, declaredFonts: Set<string>) => {
+  fontDeclaration.split(',').forEach((f) => {
+    const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
+    if (cleaned) declaredFonts.add(cleaned);
+  });
+};
+
 /**
- * Scan chapter document for all font-family declarations and detect which fonts
- * are missing (not available locally on the system/browser).
+ * Scan chapter document for all font-family declarations from the ebook itself
+ * and detect which fonts are missing (not available locally on the system/browser).
  */
 export const detectMissingFonts = (
   doc: Document,
@@ -36,32 +52,59 @@ export const detectMissingFonts = (
       const style = el.getAttribute('style') || '';
       const match = style.match(/font-family\s*:\s*([^;!]+)/i);
       if (match && match[1]) {
-        match[1].split(',').forEach((f) => {
-          const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
-          if (cleaned) declaredFonts.add(cleaned);
-        });
+        extractFonts(match[1], declaredFonts);
       }
     });
   } catch (e) {
     console.warn('Failed to scan inline font-family:', e);
   }
 
-  // 2. Scan <style> tags
+  // 2. Scan book <style> tags (skip reader-injected stylesheets)
   try {
     doc.querySelectorAll('style').forEach((styleEl) => {
       const text = styleEl.textContent || '';
+      // Skip Foliate/OpenReadest reader injected styles
+      if (
+        styleEl.id === 'foliate-css' ||
+        styleEl.id === 'openreadest-css' ||
+        text.includes('--serif:') ||
+        text.includes('WeRead-')
+      ) {
+        return;
+      }
       const matches = text.matchAll(/font-family\s*:\s*([^;!}]+)/gi);
       for (const m of matches) {
         if (m[1]) {
-          m[1].split(',').forEach((f) => {
-            const cleaned = f.trim().replace(/^['"]|['"]$/g, '');
-            if (cleaned) declaredFonts.add(cleaned);
-          });
+          extractFonts(m[1], declaredFonts);
         }
       }
     });
   } catch (e) {
     console.warn('Failed to scan style tags for font-family:', e);
+  }
+
+  // 3. Scan linked book stylesheets (e.g. stylesheets.css)
+  try {
+    doc.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => {
+      const sheet = (linkEl as HTMLLinkElement).sheet;
+      if (sheet) {
+        try {
+          for (const rule of Array.from(sheet.cssRules || [])) {
+            if (rule instanceof CSSStyleRule) {
+              const ff = rule.style.fontFamily;
+              if (ff) extractFonts(ff, declaredFonts);
+            } else if (rule instanceof CSSFontFaceRule) {
+              const ff = rule.style.fontFamily;
+              if (ff) extractFonts(ff, declaredFonts);
+            }
+          }
+        } catch {
+          // Cross-origin restriction or unparsed sheet fallback
+        }
+      }
+    });
+  } catch (e) {
+    console.warn('Failed to scan link stylesheets:', e);
   }
 
   const replacedFonts = new Set(
@@ -73,7 +116,8 @@ export const detectMissingFonts = (
 
   declaredFonts.forEach((font) => {
     const lower = font.toLowerCase();
-    if (GENERIC_FONTS.has(lower) || lower.startsWith('var(') || lower.startsWith('--')) return;
+    if (GENERIC_FONTS.has(lower)) return;
+    if (INTERNAL_PREFIXES.some((p) => lower.startsWith(p))) return;
     if (replacedFonts.has(lower)) return;
     if (customFontsLower.has(lower)) return;
 

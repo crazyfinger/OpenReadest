@@ -73,9 +73,46 @@ const getFontStyles = (
     html {
       font-family: var(${defaultFontFamily}) ${overrideFont ? '!important' : ''};
     }
+    /* Apply user-selected font to general body text paragraphs without clobbering special typography */
+    body,
+    p:not(.quotation):not(.quotation-left):not(.poem):not(.quote):not(blockquote):not(h1 *):not(h2 *):not(h3 *):not(h4 *):not(h5 *):not(h6 *):not(code):not(pre):not(kbd) {
+      font-family: var(${defaultFontFamily}) !important;
+    }
     /* higher specificity than ebook built-in font styles */
     html body {
       ${overrideFont ? `font-family: var(${defaultFontFamily}) !important;` : ''}
+    }
+
+    /* Automatic similar font fallback when specific Chinese book fonts are missing */
+    @font-face {
+      font-family: "__wr_f_4_fang_zheng_fang_song_jian_ti";
+      font-display: swap;
+      src: local("FZFangSong-Z02"), local("方正仿宋"), local("FangSong"), local("STFangsong"), local("仿宋"), local("华文仿宋"), serif;
+    }
+    @font-face {
+      font-family: "__wr_f_1_source_han_sans_cn_regular";
+      font-display: swap;
+      src: local("Source Han Sans CN"), local("思源黑体"), local("Noto Sans CJK SC"), local("PingFang SC"), local("Microsoft YaHei"), sans-serif;
+    }
+    @font-face {
+      font-family: "汉仪楷体";
+      font-display: swap;
+      src: local("FZYingBiKaiShu-S15"), local("方正硬笔楷书"), local("LXGW WenKai GB Screen"), local("KaiTi"), local("STKaiti"), local("Kai"), local("楷体"), serif;
+    }
+    @font-face {
+      font-family: "ETrump KaiTi";
+      font-display: swap;
+      src: local("LXGW WenKai GB Screen"), local("KaiTi"), local("STKaiti"), local("楷体"), serif;
+    }
+    @font-face {
+      font-family: "FZFSJW--GB1-0";
+      font-display: swap;
+      src: local("FZFangSong-Z02"), local("方正仿宋"), local("FangSong"), local("STFangsong"), local("仿宋"), serif;
+    }
+    @font-face {
+      font-family: "方正仿宋";
+      font-display: swap;
+      src: local("FZFangSong-Z02"), local("FangSong"), local("STFangsong"), local("仿宋"), serif;
     }
     font[size="1"] {
       font-size: ${minFontSize}px;
@@ -543,7 +580,10 @@ const getLayoutStyles = (
     text-align: center;
     line-height: 1.4;
   }
-  blockquote, .poem, .quotation, .quote {
+  /* Only apply Kaiti fallback if the element has NO font-family declared */
+  blockquote:not([style*="font-family"]),
+  .poem:not([style*="font-family"]),
+  .quote:not([style*="font-family"]) {
     font-family: var(--kaiti);
   }
 

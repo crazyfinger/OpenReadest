@@ -73,6 +73,10 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack }) => {
   const handleImportFontFolder = async () => {
     try {
       if (isTauriAppPlatform()) {
+        if (appService?.isMobile) {
+          handleImportFont();
+          return;
+        }
         const dirPath = await appService?.selectDirectory('read');
         if (!dirPath) return;
         const entries = await appService?.readDirectory(dirPath, 'None');

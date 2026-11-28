@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MdClose, MdFontDownload } from 'react-icons/md';
 import { useEnv } from '@/context/EnvContext';
 import { useReaderStore } from '@/store/readerStore';
@@ -13,6 +13,73 @@ interface MissingFontModalProps {
   bookKey: string;
 }
 
+const CANDIDATE_SYSTEM_FONTS = [
+  'Source Han Serif CN',
+  '思源宋体',
+  'Noto Serif CJK SC',
+  'Songti SC',
+  'SimSun',
+  '宋体',
+  'Source Han Sans CN',
+  '思源黑体',
+  'Noto Sans CJK SC',
+  'PingFang SC',
+  'Microsoft YaHei',
+  '微软雅黑',
+  'SimHei',
+  '黑体',
+  'LXGW WenKai GB Screen',
+  '霞鹜文楷',
+  'KaiTi',
+  '楷体',
+  'STKaiti',
+  '华文楷体',
+  'FangSong',
+  '仿宋',
+  'STFangsong',
+  '华文仿宋',
+];
+
+const getSmartFallback = (fontName: string, available: string[]): string => {
+  const lower = fontName.toLowerCase();
+  if (lower.includes('仿宋') || lower.includes('fangsong') || lower.includes('fzfs')) {
+    const match = available.find(
+      (f) => f.includes('仿宋') || f.toLowerCase().includes('fangsong'),
+    );
+    if (match) return match;
+    return 'serif';
+  }
+  if (lower.includes('楷') || lower.includes('kai') || lower.includes('fzkt')) {
+    const match = available.find(
+      (f) => f.includes('楷') || f.toLowerCase().includes('kai'),
+    );
+    if (match) return match;
+    return 'serif';
+  }
+  if (lower.includes('宋') || lower.includes('song') || lower.includes('ming')) {
+    const match = available.find(
+      (f) =>
+        f.includes('宋') ||
+        f.toLowerCase().includes('song') ||
+        f.toLowerCase().includes('serif'),
+    );
+    if (match) return match;
+    return 'serif';
+  }
+  if (lower.includes('黑') || lower.includes('hei') || lower.includes('sans')) {
+    const match = available.find(
+      (f) =>
+        f.includes('黑') ||
+        f.toLowerCase().includes('sans') ||
+        f.includes('YaHei') ||
+        f.includes('PingFang'),
+    );
+    if (match) return match;
+    return 'sans-serif';
+  }
+  return available[0] || 'serif';
+};
+
 export const MissingFontModal: React.FC<MissingFontModalProps> = ({ bookKey }) => {
   const _ = useTranslation();
   const { envConfig } = useEnv();
@@ -25,22 +92,30 @@ export const MissingFontModal: React.FC<MissingFontModalProps> = ({ bookKey }) =
   const [isOpen, setIsOpen] = useState(false);
   const [dismissedFonts, setDismissedFonts] = useState<Set<string>>(new Set());
 
-  const availableReplacementFonts = [
-    'WeRead-LanTingHei',
-    'WeRead-SongTi',
-    'WeRead-KaiTi',
-    'WeRead-FangSong',
-    'WeRead-YueSong',
-    'LXGW WenKai GB Screen',
-    'Source Han Serif CN',
-    'Noto Sans SC',
-    'SimSun',
-    'SimHei',
-    'KaiTi',
-    'FangSong',
-    'Microsoft YaHei',
-    ...getFontFamilies(),
-  ].filter((v, i, a) => a.indexOf(v) === i);
+  // Discover which fonts actually exist on the device/browser
+  const availableFonts = useMemo(() => {
+    const verifiedLocal: string[] = [];
+    if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.check === 'function') {
+      CANDIDATE_SYSTEM_FONTS.forEach((font) => {
+        try {
+          if (document.fonts.check(`16px "${font}"`)) {
+            verifiedLocal.push(font);
+          }
+        } catch {}
+      });
+    }
+
+    const customUserFonts = getFontFamilies();
+    const result = [
+      ...customUserFonts,
+      ...verifiedLocal,
+      'serif',
+      'sans-serif',
+      'monospace',
+    ].filter((v, i, a) => a.indexOf(v) === i);
+
+    return result;
+  }, [getFontFamilies]);
 
   useEffect(() => {
     const handleMissingFonts = (event: CustomEvent) => {
@@ -60,18 +135,10 @@ export const MissingFontModal: React.FC<MissingFontModalProps> = ({ bookKey }) =
 
       if (unhandled.length > 0) {
         setMissingFonts(unhandled);
-        // Default replacement heuristics: if font name contains '宋', use SongTi; if '楷', use KaiTi; if '仿宋', use FangSong; else LanTingHei
         const initialMap: Record<string, string> = {};
         unhandled.forEach((f: string) => {
-          if (f.includes('宋')) {
-            initialMap[f] = 'WeRead-SongTi';
-          } else if (f.includes('楷')) {
-            initialMap[f] = 'WeRead-KaiTi';
-          } else if (f.includes('仿宋')) {
-            initialMap[f] = 'WeRead-FangSong';
-          } else {
-            initialMap[f] = 'WeRead-LanTingHei';
-          }
+          const validOptions = availableFonts.filter((opt) => opt.toLowerCase() !== f.toLowerCase());
+          initialMap[f] = getSmartFallback(f, validOptions);
         });
         setReplacements(initialMap);
         setIsOpen(true);
@@ -82,7 +149,7 @@ export const MissingFontModal: React.FC<MissingFontModalProps> = ({ bookKey }) =
     return () => {
       eventDispatcher.off('missing-fonts-detected', handleMissingFonts);
     };
-  }, [bookKey, dismissedFonts, getViewSettings, settings.globalViewSettings]);
+  }, [bookKey, dismissedFonts, getViewSettings, settings.globalViewSettings, availableFonts]);
 
   if (!isOpen || missingFonts.length === 0) return null;
 
@@ -147,46 +214,49 @@ export const MissingFontModal: React.FC<MissingFontModalProps> = ({ bookKey }) =
         {/* Description */}
         <p className='text-xs text-base-content/70 leading-relaxed'>
           {_(
-            'The current page uses fonts that are not installed on your device. You can customize which fonts to use as replacements (MoonReader style):',
+            'The current book uses fonts that are not installed on your device. Please select which installed font to use as replacement (MoonReader style):',
           )}
         </p>
 
         {/* Font Mappings List */}
         <div className='flex flex-col gap-3 max-h-60 overflow-y-auto pe-1'>
-          {missingFonts.map((font) => (
-            <div
-              key={font}
-              className='flex flex-col gap-1.5 p-3 rounded-xl bg-base-200/50 border border-base-content/5'
-            >
-              <div className='flex items-center justify-between text-xs font-semibold'>
-                <span className='text-error/90 truncate' title={font}>
-                  {font}
-                </span>
-                <span className='text-base-content/40 text-[11px] font-normal'>
-                  {_('Missing')}
-                </span>
+          {missingFonts.map((font) => {
+            const fontOptions = availableFonts.filter((f) => f.toLowerCase() !== font.toLowerCase());
+            return (
+              <div
+                key={font}
+                className='flex flex-col gap-1.5 p-3 rounded-xl bg-base-200/50 border border-base-content/5'
+              >
+                <div className='flex items-center justify-between text-xs font-semibold'>
+                  <span className='text-error/90 truncate' title={font}>
+                    {font}
+                  </span>
+                  <span className='text-base-content/40 text-[11px] font-normal'>
+                    {_('Missing')}
+                  </span>
+                </div>
+                <div className='flex items-center gap-2 pt-1'>
+                  <span className='text-xs text-base-content/60 shrink-0'>{_('Replace with:')}</span>
+                  <select
+                    value={replacements[font] || fontOptions[0] || 'serif'}
+                    onChange={(e) =>
+                      setReplacements((prev) => ({
+                        ...prev,
+                        [font]: e.target.value,
+                      }))
+                    }
+                    className='select select-bordered select-xs w-full flex-1'
+                  >
+                    {fontOptions.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className='flex items-center gap-2 pt-1'>
-                <span className='text-xs text-base-content/60 shrink-0'>{_('Replace with:')}</span>
-                <select
-                  value={replacements[font] || availableReplacementFonts[0]}
-                  onChange={(e) =>
-                    setReplacements((prev) => ({
-                      ...prev,
-                      [font]: e.target.value,
-                    }))
-                  }
-                  className='select select-bordered select-xs w-full flex-1'
-                >
-                  {availableReplacementFonts.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Actions */}
