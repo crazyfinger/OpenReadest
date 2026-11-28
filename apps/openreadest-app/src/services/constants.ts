@@ -309,10 +309,6 @@ export const SERIF_FONTS = [
 export const NON_FREE_FONTS = ['Georgia', 'Times New Roman'];
 
 export const CJK_SERIF_FONTS = [
-  _('WeRead-SongTi'),
-  _('WeRead-KaiTi'),
-  _('WeRead-FangSong'),
-  _('WeRead-YueSong'),
   _('Source Han Serif CN'),
   _('LXGW WenKai GB Screen'),
   _('LXGW WenKai TC'),
@@ -321,7 +317,7 @@ export const CJK_SERIF_FONTS = [
   _('KingHwa_OldSong'),
 ];
 
-export const CJK_SANS_SERIF_FONTS = ['WeRead-LanTingHei', 'Noto Sans SC', 'Noto Sans TC'];
+export const CJK_SANS_SERIF_FONTS = ['Noto Sans SC', 'Noto Sans TC'];
 
 export const SANS_SERIF_FONTS = ['Roboto', 'Noto Sans', 'Open Sans', 'PT Sans', 'Helvetica'];
 

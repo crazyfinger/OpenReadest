@@ -36,19 +36,18 @@ export const FontReplacements: React.FC<FontReplacementsProps> = ({
   const [replacementFont, setReplacementFont] = useState('');
 
   const availableReplacementFonts = [
-    'WeRead-LanTingHei',
-    'WeRead-SongTi',
-    'WeRead-KaiTi',
-    'WeRead-FangSong',
-    'WeRead-YueSong',
-    'LXGW WenKai GB Screen',
     'Source Han Serif CN',
+    'LXGW WenKai GB Screen',
     'Noto Sans SC',
+    'Noto Serif SC',
     'SimSun',
     'SimHei',
     'KaiTi',
     'FangSong',
     'Microsoft YaHei',
+    'PingFang SC',
+    'serif',
+    'sans-serif',
     ...getFontFamilies(),
   ].filter((v, i, a) => a.indexOf(v) === i);
 

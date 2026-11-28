@@ -56,9 +56,9 @@ const getFontStyles = (
       --serif: ${serifFonts.map((font) => `"${font}"`).join(', ')}, serif;
       --sans-serif: ${sansSerifFonts.map((font) => `"${font}"`).join(', ')}, sans-serif;
       --monospace: ${monospaceFonts.map((font) => `"${font}"`).join(', ')}, monospace;
-      --kaiti: "WeRead-KaiTi", "Kaiti", "Kai", "STKaiti", var(--serif);
-      --fangsong: "WeRead-FangSong", "FangSong", "Fang Song", "STFangsong", var(--serif);
-      --yuesong: "WeRead-YueSong", "FZQingKBYSJF-M", var(--serif);
+      --kaiti: "LXGW WenKai GB Screen", "KaiTi", "STKaiti", "Kai", "楷体", "华文楷体", var(--serif);
+      --fangsong: "FangSong", "Fang Song", "STFangsong", "仿宋", "华文仿宋", var(--serif);
+      --yuesong: "FZQingKBYSJF-M", "Source Han Serif CN", var(--serif);
       --font-size: ${fontSize}px;
       --min-font-size: ${minFontSize}px;
       --font-weight: ${fontWeight};

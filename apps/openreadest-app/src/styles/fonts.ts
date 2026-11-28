@@ -49,31 +49,6 @@ const getAdditionalCJKFontLinks = () => `
 
 const getAdditionalCJKFontFaces = () => `
   @font-face {
-    font-family: "WeRead-LanTingHei";
-    font-display: swap;
-    src: local("FZLanTingHeiProGBK-M"), local("FZLanTingHei-R-GBK"), local("方正兰亭黑"), local("PingFang SC"), local("Microsoft YaHei");
-  }
-  @font-face {
-    font-family: "WeRead-SongTi";
-    font-display: swap;
-    src: local("Source Han Serif CN"), local("Source Han Serif SC"), local("思源宋体"), local("Songti SC"), local("SimSun");
-  }
-  @font-face {
-    font-family: "WeRead-KaiTi";
-    font-display: swap;
-    src: local("FZYingBiKaiShu-S15"), local("方正硬笔楷书"), local("LXGW WenKai GB Screen"), local("KaiTi"), local("Kai");
-  }
-  @font-face {
-    font-family: "WeRead-FangSong";
-    font-display: swap;
-    src: local("FZFangSong-Z02"), local("方正仿宋"), local("FangSong"), local("Fang Song"), local("STFangsong");
-  }
-  @font-face {
-    font-family: "WeRead-YueSong";
-    font-display: swap;
-    src: local("FZQingKBYSJF-M"), local("方正清刻本悦宋"), local("Source Han Serif CN"), local("SimSun");
-  }
-  @font-face {
     font-family: "FangSong";
     font-display: swap;
     src: local("FZFangSong-Z02"), local("方正仿宋"), local("Fang Song"), local("FangSong"), local("Noto Serif CJK"), local("Source Han Serif SC VF"), url("https://db.onlinewebfonts.com/t/2ecbfe1d9bfc191c6f15c0ccc23cbd43.eot");

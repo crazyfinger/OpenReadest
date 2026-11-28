@@ -26,7 +26,7 @@ const GENERIC_FONTS = new Set([
   'courier new',
 ]);
 
-const INTERNAL_PREFIXES = ['weread-', 'wechat-', 'openreadest-', 'theme-', 'foliate-', 'var(', '--'];
+const INTERNAL_PREFIXES = ['var(', '--'];
 
 const extractFonts = (fontDeclaration: string, declaredFonts: Set<string>) => {
   fontDeclaration.split(',').forEach((f) => {
@@ -68,7 +68,7 @@ export const detectMissingFonts = (
         styleEl.id === 'foliate-css' ||
         styleEl.id === 'openreadest-css' ||
         text.includes('--serif:') ||
-        text.includes('WeRead-')
+        false
       ) {
         return;
       }
