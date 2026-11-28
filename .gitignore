@@ -59,3 +59,5 @@ result*
 /tmp/
 /.playwright-mcp/
 .gradle/
+
+*.apk
