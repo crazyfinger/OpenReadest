@@ -201,11 +201,21 @@ jobs:
       # deprecated 'tools' package. The runner already ships a working
       # sdkmanager under $ANDROID_HOME/cmdline-tools/latest, so accept licenses
       # and install the NDK directly.
-      - name: install NDK
+      - name: setup NDK
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null
-          "$SDKMANAGER" "ndk;28.2.13676358"
+          if [ -d "$ANDROID_HOME/ndk" ] && [ "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null)" ]; then
+            NDK_PATH=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          elif [ -n "$ANDROID_NDK_HOME" ] && [ -d "$ANDROID_NDK_HOME" ]; then
+            NDK_PATH="$ANDROID_NDK_HOME"
+          else
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            yes | "$SDKMANAGER" --licenses > /dev/null
+            "$SDKMANAGER" "ndk;27.2.12479018"
+            NDK_PATH="$ANDROID_HOME/ndk/27.2.12479018"
+          fi
+          echo "Using NDK: $NDK_PATH"
+          echo "NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
 
       - name: install Rust stable with Android targets
         uses: dtolnay/rust-toolchain@stable
@@ -231,7 +241,7 @@ jobs:
       - name: init Android project and signing config
         working-directory: apps/openreadest-app
         run: |
-          export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          export NDK_HOME="${NDK_HOME:-$ANDROID_NDK_HOME}"
           rm -rf src-tauri/gen/android
           pnpm tauri android init
 
@@ -251,7 +261,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
-          export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          export NDK_HOME="${NDK_HOME:-$ANDROID_NDK_HOME}"
           pnpm tauri android build --apk
 
       - name: sign universal APK
