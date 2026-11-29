@@ -34,8 +34,21 @@ import FontDropdown from './FontDropDown';
 import CustomFonts from './CustomFonts';
 import { FontReplacements } from './FontReplacements';
 
-const genCJKFontsList = (sysFonts: string[]) => {
-  return Array.from(new Set([...sysFonts, ...CJK_SERIF_FONTS, ...CJK_SANS_SERIF_FONTS]))
+const isFontAvailable = (font: string, customList: string[] = [], sysList: string[] = []): boolean => {
+  if (customList.includes(font) || sysList.includes(font)) return true;
+  if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.check === 'function') {
+    try {
+      return document.fonts.check(`16px "${font}"`);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+};
+
+const genCJKFontsList = (allFonts: string[], customFonts: string[] = [], sysFonts: string[] = []) => {
+  return Array.from(new Set([...allFonts, ...CJK_SERIF_FONTS, ...CJK_SANS_SERIF_FONTS]))
+    .filter((font) => isFontAvailable(font, customFonts, sysFonts))
     .filter((font) => CJK_FONTS_PATTENS.test(font) || isCJKStr(font))
     .filter((font) => !CJK_EXCLUDE_PATTENS.test(font))
     .sort((a, b) => a.localeCompare(b));
@@ -142,7 +155,7 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
 
   const [customFonts, setCustomFonts] = useState<string[]>(getFontFamilies());
   const [CJKFonts, setCJKFonts] = useState<string[]>(() => {
-    return genCJKFontsList([...customFonts, ...sysFonts]);
+    return genCJKFontsList([...customFonts, ...sysFonts], customFonts, sysFonts);
   });
 
   const resetToDefaults = useResetViewSettings();
@@ -176,8 +189,10 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
 
   useEffect(() => {
     setCJKFonts((prev) => {
-      const newFonts = genCJKFontsList([...customFonts, ...sysFonts]);
-      return prev.length !== newFonts.length ? newFonts : prev;
+      const newFonts = genCJKFontsList([...customFonts, ...sysFonts], customFonts, sysFonts);
+      return prev.length !== newFonts.length || !prev.every((f, i) => f === newFonts[i])
+        ? newFonts
+        : prev;
     });
   }, [customFonts, sysFonts]);
 
@@ -192,7 +207,7 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
   }, [viewSettings.serifFont, viewSettings.sansSerifFont, viewSettings.monospaceFont]);
 
   useEffect(() => {
-    if (isTauriAppPlatform() && appService && !appService.isAndroidApp) {
+    if (isTauriAppPlatform() && appService) {
       getSysFontsList().then((res) => {
         if (res.error || Object.keys(res.fonts).length === 0) {
           console.error('Failed to get system fonts list:', res.error);
@@ -398,8 +413,9 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
               label={_('Serif Font')}
               options={[
                 ...customFonts,
-                ...SERIF_FONTS.filter(filterNonFreeFonts),
-                ...CJK_SERIF_FONTS,
+                ...[...SERIF_FONTS.filter(filterNonFreeFonts), ...CJK_SERIF_FONTS].filter((f) =>
+                  isFontAvailable(f, customFonts, sysFonts),
+                ),
               ]}
               moreOptions={sysFonts}
               selected={serifFont}
@@ -410,8 +426,9 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
               label={_('Sans-Serif Font')}
               options={[
                 ...customFonts,
-                ...SANS_SERIF_FONTS.filter(filterNonFreeFonts),
-                ...CJK_SANS_SERIF_FONTS,
+                ...[...SANS_SERIF_FONTS.filter(filterNonFreeFonts), ...CJK_SANS_SERIF_FONTS].filter((f) =>
+                  isFontAvailable(f, customFonts, sysFonts),
+                ),
               ]}
               moreOptions={sysFonts}
               selected={sansSerifFont}
@@ -421,7 +438,10 @@ const FontPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
               className='config-item-bottom'
               family='monospace'
               label={_('Monospace Font')}
-              options={[...customFonts, ...MONOSPACE_FONTS]}
+              options={[
+                ...customFonts,
+                ...MONOSPACE_FONTS.filter((f) => isFontAvailable(f, customFonts, sysFonts)),
+              ]}
               moreOptions={sysFonts}
               selected={monospaceFont}
               onSelect={setMonospaceFont}

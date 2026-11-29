@@ -488,7 +488,7 @@ const getLayoutStyles = (
     white-space: pre-wrap !important;
   }
 
-  /* Ensure footnote reference buttons in the text remain visible */
+  /* Ensure footnote reference buttons in the text remain visible and do not inherit paragraph text-indent */
   a.fnref,
   a[role="doc-noteref"],
   a[role~="doc-noteref"],
@@ -500,6 +500,15 @@ const getLayoutStyles = (
   .js_readerFooterNote,
   .zhangyue-footnote {
     display: inline-block !important;
+    text-indent: 0 !important;
+  }
+
+  a.fnref img,
+  a:has(img.qqreader-footnote) img,
+  .qqreader-footnote,
+  .duokan-footnote img {
+    text-indent: 0 !important;
+    margin-left: 0.2em !important;
   }
 
   /* Hide chapter-end footnote containers and lists (Class selectors) */
