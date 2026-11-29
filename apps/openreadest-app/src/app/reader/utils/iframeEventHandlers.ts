@@ -201,6 +201,9 @@ export const handleClick = (
     if (footnote && footnoteText) {
       event.preventDefault();
       event.stopPropagation();
+      (element as HTMLElement)?.blur?.();
+      (footnote as HTMLElement)?.blur?.();
+      element?.ownerDocument?.defaultView?.getSelection()?.removeAllRanges();
       eventDispatcher.dispatch('footnote-popup', {
         bookKey,
         element: footnote,

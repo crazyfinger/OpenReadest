@@ -285,6 +285,26 @@ const getLayoutStyles = (
     content: '';
     position: absolute;
     inset: -10px;
+    background-color: transparent !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  html, body {
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  a, a:any-link, a:focus, a:active, a:hover, a:visited,
+  .fnref, .fnref *, .qqreader-footnote, [role="doc-noteref"],
+  .duokan-footnote, .js_readerFooterNote, .zhangyue-footnote {
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-touch-callout: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  :target {
+    background-color: transparent !important;
+    outline: none !important;
   }
   p, blockquote, dd, div:not(:has(*:not(b, a, em, i, strong, u, span))) {
     line-height: ${lineSpacing} ${overrideLayout ? '!important' : ''};

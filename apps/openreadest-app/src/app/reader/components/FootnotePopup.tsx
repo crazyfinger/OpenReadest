@@ -235,6 +235,8 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
 
     if (footnoteText && footnoteText.trim()) {
       event.preventDefault();
+      (detail.a as HTMLElement)?.blur?.();
+      detail.a?.ownerDocument?.defaultView?.getSelection()?.removeAllRanges();
       showFootnoteText(detail.a, footnoteText.trim(), triangPos, rect, viewSettings);
       return;
     }
@@ -246,6 +248,8 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({ bookKey, bookDoc }) => {
     if (footnoteClasses.some((cls) => anchor.classList.contains(cls) || anchor.querySelector(`.${cls}`))) {
       detail['follow'] = true;
       event.preventDefault();
+      (detail.a as HTMLElement)?.blur?.();
+      detail.a?.ownerDocument?.defaultView?.getSelection()?.removeAllRanges();
     }
     footnoteHandler.handle(bookDoc, event)?.catch((err) => {
       console.warn(err);

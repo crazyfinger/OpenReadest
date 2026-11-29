@@ -58,11 +58,13 @@ android {
         }
         getByName("release") {
             val releaseSigning = signingConfigs.findByName("release")
-                ?: throw IllegalStateException(
-                    "Missing Android release signing config. Expected .security_keys/android-keystore.properties.",
-                )
-            signingConfig = releaseSigning
-            isMinifyEnabled = true
+            if (releaseSigning != null) {
+                signingConfig = releaseSigning
+                isMinifyEnabled = true
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+                isMinifyEnabled = false
+            }
             proguardFiles(
                 *fileTree(".") { include("**/*.pro") }
                     .plus(getDefaultProguardFile("proguard-android-optimize.txt"))
